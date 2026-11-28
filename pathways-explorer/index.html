@@ -228,6 +228,24 @@ th { font-family: var(--f-mono); font-weight: 500; font-size: .74rem; letter-spa
 .sheet textarea { min-height: 260px; font-size: .85rem; }
 footer.foot { font-size: .82rem; color: var(--muted); padding-block: 0 40px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.career-btn { all: unset; box-sizing: border-box; cursor: pointer; color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; }
+.career-btn:hover { text-decoration-color: var(--accent); }
+.career-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.career-btn .chev { font-size: .9em; text-decoration: none; }
+.tap-hint { margin: -2px 0 4px; }
+#careerSheet { place-items: center; overflow-y: auto; }
+#careerSheet > .career-card { width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; border-top: 6px solid hsl(var(--h) var(--stripe-s) var(--stripe-l)); padding: 20px; gap: 14px; }
+.career-card .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.career-card h2 { margin: 2px 0 6px; font-size: 1.45rem; line-height: 1.2; }
+.career-card h4 { margin: 0 0 4px; }
+.career-card ul { margin: 0; padding-left: 1.2em; }
+.career-card li { margin: 2px 0; }
+.career-card .try { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+.career-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.career-card .chip { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: .88rem; cursor: pointer; }
+.career-card .chip:hover, .career-card .chip:focus-visible { border-color: var(--accent); outline: none; }
+.career-card .links a { color: var(--accent); font-weight: 600; }
+.career-card .x { flex: none; }
 </style>
 
 <header class="top">
@@ -264,6 +282,7 @@ footer.foot { font-size: .82rem; color: var(--muted); padding-block: 0 40px; }
 <footer class="foot wrap">Career Clusters follow Advance CTE's modernized National Career Clusters Framework (2024). Portrait of a Graduate attributes are from NYSED (NY Inspires); state guidance is still forthcoming. Interest questions are original and are a conversation starter, not a test. Nothing on this page is saved or sent: closing or reloading the page erases every answer. A PDF a counselor chooses to download exists only where they save it.</footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet" id="careerSheet" hidden><div class="career-card" id="careerBody" role="dialog" aria-modal="true" aria-labelledby="cc-h" tabindex="-1"></div></div>
 <div class="sheet" id="sheet" hidden>
   <div role="dialog" aria-modal="true" aria-labelledby="sheet-h">
     <h3 id="sheet-h">Copy this prompt</h3>
@@ -294,6 +313,134 @@ const EDU = {
   G: "Advanced degree",
   V: "Paths vary"
 };
+
+// Career detail cards: what the work is, a typical day, how people get there, and one thing a student can try now.
+// Plain language for grades 6-12. No pay figures here on purpose: they go stale, so the card links to My Next Move (U.S. Dept. of Labor) for current pay and outlook.
+const CAREER_INFO = {
+  "Machinist or CNC operator": ["Makes precise metal and plastic parts using lathes, mills and computer-controlled (CNC) machines.", ["Read a blueprint and set up the machine for a new part", "Load a program, run the machine and watch for problems", "Measure finished parts to make sure they are exactly right"], "Many start with a high school or BOCES machining program, then learn more through an apprenticeship or a community college certificate while getting paid.", "Ask a technology teacher to show you how a 3D printer or CNC router turns a drawing into a real object."],
+  "Welder": ["Joins and cuts metal with intense heat to build and repair things like bridges, ships, pipelines and machines.", ["Read plans to see where each weld goes", "Set up welding equipment and safety gear", "Weld, grind and inspect joints to make sure they are strong"], "Welding can be learned in a high school or BOCES program, a short certificate program or an apprenticeship. Welding certifications help you get hired.", "Watch a welding demonstration at a BOCES open house or a county fair."],
+  "Robotics technician": ["Builds, programs, tests and fixes the robots and automated machines used in factories, warehouses and hospitals.", ["Check robots and sensors to keep them running", "Troubleshoot a machine that stopped and get it working again", "Help program a robot to do a new task"], "A 2-year degree in robotics, mechatronics or electrical technology is the most common path. Some start in manufacturing jobs and train on the job.", "Join or start a robotics team, or try a free online robot-programming activity."],
+  "Quality inspector": ["Checks products and parts to make sure they meet safety and quality standards before they leave the factory.", ["Measure parts with gauges and digital tools", "Compare products to the design and record results", "Flag problems so the team can fix them"], "Most learn on the job after high school, sometimes with a short training course. Careful attention to detail matters most.", "Pick something you own, like a phone case, and list every check you would do to make sure it was made right."],
+  "Industrial or manufacturing engineer": ["Designs better ways to make products: faster, safer, cheaper and with less waste.", ["Study how a production line works and find slow spots", "Design a new layout or process using computer software", "Work with workers and managers to test improvements"], "A 4-year degree in industrial, manufacturing or mechanical engineering. Strong math and science in high school helps a lot.", "Time how long it takes your family to make dinner, then redesign the steps to make it faster."],
+  "Industrial designer": ["Designs the look, feel and use of everyday products like furniture, shoes, toys, cars and kitchen tools.", ["Sketch ideas and build quick models", "Create 3D designs on the computer", "Test designs with real users and improve them"], "Usually a 4-year degree in industrial design. A portfolio of your sketches and models matters as much as grades.", "Redesign an object you use every day so it works better, and sketch it from three sides."],
+
+  "Veterinary technician": ["Helps veterinarians care for sick and injured animals, a bit like a nurse for pets and farm animals.", ["Take X-rays and collect lab samples", "Prepare animals for surgery and watch them as they wake up", "Teach owners how to care for their animals at home"], "A 2-year veterinary technology degree, then a national exam to become licensed in New York.", "Volunteer at an animal shelter or ask to shadow at a local vet's office."],
+  "Farm or greenhouse manager": ["Runs a farm, orchard, dairy or greenhouse, deciding what to grow and keeping the business running.", ["Plan planting, feeding or harvest schedules", "Lead workers and keep equipment in good shape", "Track costs and sell crops or products"], "Paths vary. Some grow up on farms and learn by doing. Others earn a 2- or 4-year degree in agriculture or agribusiness.", "Grow a vegetable or herb from seed and keep a log of what helps it grow."],
+  "Agricultural equipment technician": ["Repairs and maintains tractors, combines and other high-tech farm machines, many of which use GPS and computers.", ["Diagnose engine, hydraulic and electrical problems", "Use laptops to read machine computer codes", "Do repairs in the shop or out in the field"], "A certificate or 2-year degree in diesel or agricultural equipment technology. Many dealers offer paid training.", "Help with small engine repair, like a lawn mower, with an adult."],
+  "Food scientist": ["Studies food to make it safer, healthier and tastier, and invents new food products.", ["Run experiments in a test kitchen or lab", "Test food for safety and shelf life", "Work with companies to create new products"], "A 4-year degree in food science, chemistry or biology. Cornell University in New York has a well-known food science program.", "Try a kitchen experiment, like testing how sugar amount changes a cookie, and record the results."],
+  "Veterinarian": ["A doctor for animals who diagnoses illnesses, does surgery and keeps pets, farm animals or zoo animals healthy.", ["Examine animals and figure out what is wrong", "Give vaccines, prescribe medicine and do surgery", "Explain options to owners and farmers"], "A 4-year degree, then 4 years of veterinary school (a doctorate) and a license exam. Strong science grades matter.", "Volunteer with animals and ask a veterinarian what they wish they knew at your age."],
+  "Landscape designer": ["Plans outdoor spaces like parks, yards, school grounds and gardens so they are beautiful and useful.", ["Visit a site and measure the space", "Draw plans with plants, paths and features", "Work with crews as the plan is built"], "A 2-year degree in landscape design or horticulture. Landscape architects need a 4-year degree and a license.", "Draw a plan to improve a spot at your school or home, including what you would plant."],
+
+  "Graphic designer": ["Creates visual designs like logos, posters, websites, ads and packaging that grab attention and share a message.", ["Meet with a client to learn what they need", "Design layouts with images, color and type on a computer", "Revise designs based on feedback"], "Usually a 4-year degree in graphic design, though a strong portfolio can open doors. Design classes and practice help.", "Design a poster or logo for a school club and ask for honest feedback."],
+  "Video editor or filmmaker": ["Plans, shoots and edits videos for movies, TV, news, ads, YouTube and businesses.", ["Plan shots and set up cameras and lights", "Edit raw footage into a story with music and effects", "Work with a team to meet a deadline"], "Paths vary. Some earn a film or media degree, others learn through practice, school TV studios and building a reel of their work.", "Make a one-minute video about your school or a hobby, then edit it."],
+  "Animator": ["Brings characters and objects to life with movement for films, games, ads and apps.", ["Sketch and storyboard scenes", "Animate characters frame by frame or in 3D software", "Review work with directors and fix details"], "Usually a 4-year degree in animation or fine arts. A portfolio and demo reel are essential.", "Make a short flipbook or stop-motion video with a phone."],
+  "Musician or performer": ["Sings, plays an instrument, acts or dances for audiences at concerts, theaters, events and online.", ["Practice and rehearse for hours", "Perform at shows, events or recordings", "Promote yourself and book new jobs"], "Paths vary. Many study music or theater in college, but talent, practice and experience matter most.", "Join chorus, band, orchestra or the school musical, and perform whenever you can."],
+  "Sound or lighting technician": ["Runs the sound systems and lights for concerts, plays, sports events, TV and live shows.", ["Set up speakers, microphones and lights", "Run the soundboard or lighting board during the show", "Fix technical problems quickly under pressure"], "A 2-year degree or certificate in audio or entertainment technology, plus hands-on experience. Many start on stage crew.", "Join stage crew for a school play or concert."],
+  "User experience (UX) designer": ["Designs apps and websites so they are easy and enjoyable to use.", ["Interview users to learn what frustrates them", "Sketch screens and build clickable prototypes", "Test designs with real people and improve them"], "Usually a 4-year degree in design, psychology or computer science, plus a portfolio. Some switch in through bootcamps.", "Pick an app you find confusing and sketch a better version of one screen."],
+
+  "Electrician": ["Installs and repairs the wiring, lighting and power systems in homes, schools and businesses.", ["Read blueprints to plan wiring", "Install outlets, panels and lighting", "Test and fix electrical problems safely"], "Most learn through a paid 4- to 5-year apprenticeship that mixes on-the-job work with classes. Then they become licensed.", "Ask a technology teacher about a simple circuits project."],
+  "Carpenter": ["Builds and repairs the wooden frames and structures of homes, buildings, stairs, cabinets and more.", ["Measure, cut and shape wood and other materials", "Build frameworks, walls and floors", "Install doors, windows and trim"], "Usually a paid apprenticeship of about 4 years, or a high school or BOCES carpentry program followed by on-the-job training.", "Build a birdhouse or small shelf with an adult."],
+  "Plumber or pipefitter": ["Installs and repairs the pipes that carry water, gas and steam in homes, hospitals and factories.", ["Read plans and lay out piping", "Cut, bend and connect pipes", "Find and fix leaks and clogs"], "A paid apprenticeship of about 4 to 5 years. Many cities require a license.", "Ask a family member to show you how the water shutoff valve works in your home."],
+  "HVAC technician": ["Installs and fixes heating, air conditioning and ventilation systems that keep buildings comfortable.", ["Install furnaces, heat pumps and air conditioners", "Test systems and diagnose problems", "Do regular maintenance to prevent breakdowns"], "A certificate or 2-year program, or an apprenticeship. A federal certification is required to handle refrigerants.", "Find your home's thermostat and furnace filter, and learn how often the filter should be changed."],
+  "Construction manager": ["Leads building projects from start to finish, keeping them safe, on time and on budget.", ["Plan schedules and hire subcontractors", "Walk the job site to check progress and safety", "Solve problems and update the owner"], "Usually a 4-year degree in construction management or engineering. Some work their way up from the trades.", "Watch a construction project in your town over a few weeks and note the order things happen."],
+  "Architect or civil engineer": ["Architects design buildings; civil engineers design roads, bridges, water systems and the structures that hold them up.", ["Create designs and drawings with computer software", "Make sure designs are safe and meet building codes", "Visit sites and work with builders"], "A 4- or 5-year degree, years of supervised work and a license exam. Strong math and drawing skills help.", "Build a bridge from paper or popsicle sticks and test how much weight it can hold."],
+
+  "Software developer": ["Writes the code that makes apps, websites, games and computer programs work.", ["Plan how a new feature should work", "Write and test code", "Fix bugs and work with a team to improve the product"], "Usually a 4-year degree in computer science, though some get in through bootcamps or self-taught projects.", "Try a free coding tutorial and build one small project, like a quiz or a simple game."],
+  "IT support specialist": ["Helps people and businesses solve computer, network and technology problems.", ["Answer help requests by phone, chat or in person", "Set up computers, accounts and software", "Troubleshoot problems step by step"], "A certificate (such as CompTIA A+) or a 2-year degree. Many start right after high school with certifications.", "Volunteer to help at your school's tech help desk, if it has one, or help a relative with a tech problem."],
+  "Cybersecurity analyst": ["Protects computer systems and data from hackers and cyberattacks.", ["Monitor networks for suspicious activity", "Investigate and respond to security problems", "Teach people how to stay safe online"], "Usually a 4-year degree in cybersecurity or computer science, plus certifications. Some start in IT support first.", "Try a student cybersecurity challenge like CyberPatriot or picoCTF."],
+  "Game developer": ["Designs and programs video games, from the story and levels to the code and art.", ["Plan game ideas and levels with the team", "Write code or build art and sound", "Playtest and fix bugs"], "Usually a 4-year degree in computer science or game design, plus a portfolio of games you made.", "Make a simple game in Scratch or another free game tool."],
+  "Network technician": ["Sets up and maintains the networks, routers and Wi-Fi that connect computers and devices.", ["Install and configure network equipment", "Run and test cables", "Find and fix connection problems"], "A 2-year degree or certificate, often with certifications like CompTIA Network+ or Cisco.", "Ask your school's tech staff how the building's Wi-Fi network is set up."],
+  "Data analyst": ["Turns numbers and data into answers that help businesses, hospitals, teams and schools make decisions.", ["Collect and clean data", "Build charts and dashboards", "Explain what the numbers mean to others"], "Usually a 4-year degree in math, statistics, business or computer science. Spreadsheet skills are a great start.", "Track something for two weeks, like your sleep or a sports stat, and make a chart in a spreadsheet."],
+
+  "Teacher": ["Helps students learn subjects and skills, and supports them as they grow.", ["Plan lessons and activities", "Teach, coach and check how students are doing", "Work with families and other teachers"], "A 4-year degree and a teacher certification. In New York, teachers also earn a master's degree within the first few years.", "Help tutor a younger student or volunteer at a summer camp."],
+  "Teaching assistant": ["Works with a teacher to support students in small groups or one on one.", ["Help students practice skills", "Support students with disabilities", "Help prepare materials and supervise activities"], "Usually a high school diploma plus a New York teaching assistant certificate and some college coursework or training.", "Volunteer to read with younger students or help at an after-school program."],
+  "Child care provider or center director": ["Cares for young children, helping them learn and grow through play, or runs a child care center.", ["Plan activities, songs and games", "Keep children safe, fed and happy", "Talk with parents about their child's day"], "Paths vary. Assistants can start after high school with training; directors usually need a degree in early childhood education.", "Babysit, or help at a library story time or a camp for young kids."],
+  "School counselor": ["Helps students with schedules, college and career plans, and personal challenges.", ["Meet with students one on one and in groups", "Help students plan courses and next steps", "Work with families and teachers to support students"], "A 4-year degree, then a master's degree in school counseling and a New York certification.", "Ask your school counselor what a typical day is like for them."],
+  "Coach or athletic trainer": ["Coaches teach and lead sports teams; athletic trainers prevent and treat sports injuries.", ["Plan practices or treatment plans", "Teach skills and strategy, or tape and treat injuries", "Support athletes on game day"], "Paths vary. Coaches may need certification; athletic trainers now need a master's degree and a license.", "Help coach a youth team or volunteer with a summer sports camp."],
+  "Corporate trainer": ["Teaches employees new skills, tools and safety practices at businesses and organizations.", ["Design training sessions and materials", "Lead workshops in person or online", "Check whether training helped workers improve"], "Usually a 4-year degree in business, education or communications, plus experience in the field.", "Teach a friend or family member a skill you are good at, then ask how you could teach it better."],
+
+  "Environmental scientist": ["Studies air, water and soil to protect people and nature from pollution and environmental problems.", ["Collect samples in the field", "Test samples and analyze data", "Write reports and recommend solutions"], "A 4-year degree in environmental science, biology, chemistry or geology.", "Test the water from a local creek or pond with a simple kit and record what you find."],
+  "Solar panel installer": ["Puts solar panels on roofs and land so homes and businesses can make electricity from sunlight.", ["Plan where panels will go", "Mount panels and connect wiring", "Test the system to make sure it works"], "Short-term training or on-the-job learning after high school. Some take a certificate course.", "Look up how much sunlight your town gets, and find a building near you with solar panels."],
+  "Wind turbine technician": ["Climbs, inspects and repairs the giant wind turbines that make electricity.", ["Climb towers and inspect blades and parts", "Fix mechanical and electrical problems", "Keep records of maintenance"], "A certificate or 2-year program in wind energy technology, plus safety training for working at heights.", "Build a small model wind turbine and test which blade shape works best."],
+  "Park ranger or forester": ["Protects parks and forests and helps visitors enjoy them safely.", ["Lead hikes and teach visitors about nature", "Monitor wildlife, trees and trails", "Help with safety and fire prevention"], "Usually a 4-year degree in forestry, environmental science or park management.", "Visit a state park and talk to a ranger, or join a trail cleanup day."],
+  "Water treatment operator": ["Runs the plants that clean drinking water and wastewater to keep communities healthy.", ["Monitor machines and water quality", "Test water samples", "Adjust chemicals and fix equipment"], "A high school diploma plus training and a state license. Certificate programs help.", "Find out where your town's drinking water comes from and how it is cleaned."],
+  "Utility lineworker": ["Builds and repairs the power lines that bring electricity to homes and businesses, often after storms.", ["Climb poles or use bucket trucks", "Install and repair power lines", "Restore power after storms"], "A lineworker training program, then a paid apprenticeship of several years.", "Find out how your area's power company responds after a big storm."],
+
+  "Bank teller": ["Helps customers with deposits, withdrawals and other everyday banking.", ["Count and handle money accurately", "Help customers with accounts", "Spot and report suspicious activity"], "Usually a high school diploma and on-the-job training.", "Open a student savings account and track your money for a month."],
+  "Accountant": ["Keeps track of money for businesses, governments and people, and makes sure records and taxes are correct.", ["Prepare and check financial records", "Help clients plan budgets and taxes", "Find errors and ways to save money"], "A 4-year degree in accounting. Becoming a CPA in New York takes extra coursework, work experience and an exam.", "Make a simple budget for a month and track every dollar you spend."],
+  "Financial advisor": ["Helps people plan for goals like college, buying a home and retirement.", ["Meet with clients about their goals", "Recommend savings and investment plans", "Check progress and adjust plans"], "A 4-year degree in finance, economics or business, plus required licenses.", "Learn how compound interest works and calculate how $100 grows over 10 years."],
+  "Insurance agent": ["Helps people and businesses choose insurance to protect their cars, homes, health and lives.", ["Explain insurance options to customers", "Compare plans to find the right fit", "Help customers when they have a claim"], "A high school diploma plus a New York insurance license. Many have a college degree.", "Ask a family member what kinds of insurance they have and why."],
+  "Loan officer": ["Helps people and businesses borrow money for homes, cars and new businesses.", ["Meet with applicants and review finances", "Decide if a loan is a good fit", "Explain loan terms clearly"], "Usually a 4-year degree in finance or business. Mortgage loan officers need a license.", "Compare two car loans with different interest rates and see which costs less in total."],
+  "Actuary": ["Uses math and statistics to measure risk, often for insurance companies.", ["Analyze data about events like accidents or illness", "Build math models to predict costs", "Explain findings to business leaders"], "A 4-year degree in math, statistics or actuarial science, plus a series of professional exams.", "Try a probability activity, like tracking coin flips or dice rolls, and see if results match what you predicted."],
+
+  "Registered nurse": ["Cares for patients, gives medicine and treatments, and teaches patients and families about health.", ["Check patients' vital signs and symptoms", "Give medicine and treatments", "Work with doctors and update patient records"], "A 2-year nursing degree or a 4-year BSN, then the national licensing exam. New York is moving toward nurses earning a BSN.", "Ask a nurse what a typical shift is like, or look into a health careers club."],
+  "Medical assistant": ["Helps doctors' offices run by caring for patients and handling office tasks.", ["Take patients' vital signs and history", "Help with exams and draw blood", "Schedule appointments and update records"], "A certificate program, often less than a year, sometimes available through BOCES.", "Look into a BOCES health careers program or a hospital volunteer program for teens."],
+  "Physical therapist": ["Helps people recover from injuries and surgery so they can move without pain.", ["Evaluate how a patient moves", "Teach exercises and stretches", "Track progress and adjust the plan"], "A 4-year degree, then a Doctor of Physical Therapy (about 3 years) and a license.", "Ask an athletic trainer or physical therapist about injuries they see most often."],
+  "Dental hygienist": ["Cleans teeth, checks for problems and teaches patients how to keep their mouths healthy.", ["Clean and polish teeth", "Take dental X-rays", "Teach patients about brushing and flossing"], "A 2-year degree in dental hygiene, then a license exam.", "Ask your dental hygienist what they like most about the job at your next visit."],
+  "Social worker": ["Helps people and families get through hard times and connects them to resources.", ["Meet with clients to understand their needs", "Connect families to food, housing or health services", "Advocate for people and follow up"], "A 4-year degree in social work. Clinical social workers need a master's degree and a license.", "Volunteer at a food pantry or community center."],
+  "Pharmacist or physician": ["Pharmacists prepare and explain medicines; physicians (doctors) diagnose and treat illness.", ["Review prescriptions or examine patients", "Explain medicines, treatments and side effects", "Work with a health care team"], "Many years of school: a doctorate in pharmacy (PharmD), or a 4-year degree, medical school and residency for doctors.", "Volunteer at a hospital or shadow a health professional for a day."],
+
+  "Chef or baker": ["Plans menus and cooks or bakes food for restaurants, bakeries, hotels and events.", ["Prep ingredients and cook or bake", "Create new recipes and menus", "Keep the kitchen clean, safe and organized"], "Paths vary. Some go to culinary school or a BOCES culinary program; others learn by working in kitchens.", "Cook a meal for your family from a recipe, then change one thing to make it your own."],
+  "Event planner": ["Plans weddings, conferences, concerts and parties so everything goes smoothly.", ["Meet clients and plan budgets", "Book venues, food and entertainment", "Manage the event on the day and solve problems"], "Usually a 4-year degree in hospitality, business or communications, plus experience.", "Help plan a school dance, fundraiser or family celebration."],
+  "Hotel or restaurant manager": ["Runs a hotel or restaurant and makes sure guests have a great experience.", ["Lead and schedule staff", "Handle customer questions and problems", "Track budgets, orders and sales"], "A 4-year degree in hospitality management helps, though many work their way up.", "Ask a restaurant or hotel manager how they got started."],
+  "Travel agent": ["Helps people plan trips, book travel and solve travel problems.", ["Research destinations and prices", "Book flights, hotels and tours", "Help travelers when plans change"], "A high school diploma and training. Some take travel and tourism courses.", "Plan a pretend 3-day trip with a budget, including travel, hotel and activities."],
+  "Tour or recreation guide": ["Leads tours, outdoor trips and recreation programs, and teaches people about places and activities.", ["Lead groups and share interesting facts", "Keep groups safe", "Plan routes, schedules and activities"], "Short-term training, often with first aid certification. Outdoor guides may need special certifications.", "Lead a tour of your school for new students or visitors."],
+  "Sports and venue operations": ["Runs the business side of stadiums, arenas and sports teams, from ticketing to game-day operations.", ["Plan and run game-day events", "Manage staff, security and vendors", "Work on ticketing, marketing or sponsorships"], "Usually a 4-year degree in sport management or business, plus internships.", "Volunteer to help run a school sports event or tournament."],
+
+  "Small business owner": ["Starts and runs their own business, from a bakery or salon to a tech company or landscaping service.", ["Make and sell products or services", "Manage money, staff and customers", "Market the business and plan for growth"], "Paths vary. Experience in the field and business skills matter more than a specific degree.", "Start a small business idea, like pet-sitting or selling crafts, and track your costs and profits."],
+  "Office or operations manager": ["Keeps an office or organization running smoothly behind the scenes.", ["Organize schedules, supplies and systems", "Lead office staff", "Solve problems and improve how things work"], "Often a 4-year degree in business, though many grow into the role from office jobs.", "Organize a group project schedule and keep everyone on track."],
+  "Project manager": ["Leads a team to finish a project on time and on budget, in fields like tech, construction and health care.", ["Plan tasks, timelines and budgets", "Lead team meetings and track progress", "Solve problems and update leaders"], "Usually a 4-year degree, plus experience. Certifications like PMP help.", "Lead a group project and use a simple checklist or calendar to track who does what."],
+  "Human resources specialist": ["Hires, trains and supports the people who work for an organization.", ["Post jobs and interview candidates", "Help new employees get started", "Answer questions about pay, benefits and policies"], "Usually a 4-year degree in human resources, business or psychology.", "Practice a mock job interview with a friend, taking turns asking questions."],
+  "Administrative assistant": ["Keeps an office organized by handling scheduling, communication and records.", ["Answer phones and emails", "Schedule meetings and keep calendars", "Prepare documents and organize files"], "A high school diploma and office skills. Short business courses help.", "Practice typing and learn to make a clear document or spreadsheet."],
+  "Nonprofit director": ["Leads an organization that works for a cause, like fighting hunger, protecting animals or helping kids.", ["Plan programs that serve the community", "Raise money and write grants", "Lead staff and volunteers"], "Usually a 4-year degree, plus experience. Some earn a master's degree.", "Volunteer for a cause you care about, or help organize a fundraiser."],
+
+  "Marketing specialist": ["Helps businesses and organizations reach customers and tell their story.", ["Plan campaigns and promotions", "Create content for ads, websites and email", "Track what works using data"], "Usually a 4-year degree in marketing, business or communications.", "Create a plan to promote a school event, including a slogan and a poster."],
+  "Social media manager": ["Runs an organization's social media accounts and builds an online community.", ["Plan and post content", "Respond to comments and messages", "Study data to see which posts work best"], "Usually a 4-year degree in marketing or communications, plus a portfolio of work.", "Help with posts for a school club, with an adviser's permission, and track which posts get the most interest."],
+  "Sales representative": ["Sells products or services to businesses or customers and builds relationships.", ["Meet with customers to learn their needs", "Explain and demonstrate products", "Follow up and close sales"], "Paths vary. Some jobs need only a high school diploma; technical sales often need a degree.", "Help sell items at a school fundraiser and notice which approaches work best."],
+  "Market research analyst": ["Studies what customers want and what competitors do, to help businesses make smart choices.", ["Design surveys and gather data", "Analyze trends and results", "Present findings with charts and reports"], "A 4-year degree in marketing, statistics, business or psychology.", "Survey your classmates about a product or snack and graph the results."],
+  "Real estate agent": ["Helps people buy, sell and rent homes and buildings.", ["Show homes to buyers", "Help sellers price and market homes", "Guide clients through contracts and closings"], "A high school diploma, a pre-licensing course and the New York real estate license exam.", "Look at a few home listings online and compare what affects the price."],
+  "Retail store manager": ["Runs a store, leads the team and makes sure customers have a good experience.", ["Schedule and lead employees", "Track sales and inventory", "Solve customer problems"], "Paths vary. Many start as sales associates and get promoted; some have business degrees.", "Notice how a store you like arranges displays, and think about why."],
+
+  "Police officer": ["Protects the community, responds to emergencies and enforces laws.", ["Patrol neighborhoods and respond to calls", "Help people in emergencies", "Write reports and testify in court"], "A high school diploma or some college, a civil service exam and police academy training. Many departments prefer college credits.", "Ask about a police Explorers program or a youth academy in your area."],
+  "Firefighter": ["Responds to fires, medical emergencies, car crashes and rescues.", ["Fight fires and rescue people", "Give emergency medical care", "Train, inspect buildings and teach fire safety"], "A high school diploma, a civil service exam, fire academy training and EMT certification. Many start as volunteer firefighters.", "Ask whether your local volunteer fire company has a junior firefighter program."],
+  "Paramedic or EMT": ["Gives emergency medical care to sick and injured people and gets them to the hospital.", ["Respond to 911 calls in an ambulance", "Check and treat patients on the scene", "Communicate with hospital staff"], "EMT certification takes a few months; paramedics need more training, often a certificate or 2-year degree.", "Take a first aid and CPR course."],
+  "911 dispatcher": ["Answers emergency calls and sends police, fire and ambulances where they are needed.", ["Answer calls and stay calm under pressure", "Gather key information quickly", "Send help and give instructions until it arrives"], "A high school diploma plus training and certification. Staying calm and clear matters most.", "Practice giving clear directions to your home from a nearby landmark."],
+  "Paralegal": ["Helps lawyers by researching laws, organizing documents and preparing cases.", ["Research laws and past cases", "Draft and organize legal documents", "Help lawyers prepare for trials"], "A 2-year degree or paralegal certificate. Some have 4-year degrees.", "Join mock trial or watch a court case that is open to the public."],
+  "Lawyer or city planner": ["Lawyers advise and represent people in legal matters; city planners design how communities grow.", ["Research, write and argue cases, or study land use", "Meet with clients or community members", "Present plans or arguments to judges or local boards"], "Lawyers need a 4-year degree, 3 years of law school and the bar exam. Planners usually need a master's degree.", "Join mock trial or debate, or attend a town board meeting."],
+
+  "Automotive or diesel technician": ["Inspects, diagnoses and repairs cars, trucks, buses and heavy equipment.", ["Use computers to diagnose problems", "Repair engines, brakes and electrical systems", "Do regular maintenance"], "A high school or BOCES automotive program, then a certificate or 2-year degree. ASE certifications help.", "Help with basic car or bike maintenance, like checking tire pressure."],
+  "Aircraft mechanic": ["Inspects and repairs airplanes and helicopters to keep them safe to fly.", ["Inspect aircraft parts and systems", "Repair engines, landing gear and electronics", "Keep detailed records for safety rules"], "An FAA-approved aviation maintenance program (about 18 to 24 months), then FAA certification.", "Visit a local airport or air museum and ask about aviation maintenance jobs."],
+  "Pilot": ["Flies airplanes or helicopters to carry passengers, cargo or emergency patients.", ["Plan flights and check weather", "Inspect the aircraft before takeoff", "Fly safely and communicate with air traffic control"], "Paths vary: flight school, college aviation programs or the military. Pilots need FAA licenses and many flight hours.", "Try a free flight simulator or look into a Civil Air Patrol cadet program."],
+  "Truck driver": ["Drives trucks to deliver goods across town or across the country.", ["Inspect the truck before trips", "Drive routes safely and on time", "Load, unload and keep logs"], "A commercial driver's license (CDL) training program of a few weeks. Interstate drivers must be at least 21.", "Track how a package you order travels to your door."],
+  "Logistics coordinator": ["Plans how products move from factories to warehouses to stores and homes.", ["Track shipments and inventory", "Plan routes and schedules", "Solve problems when shipments are delayed"], "Usually a 4-year degree in supply chain management or business, though some start in warehouse jobs.", "Plan the most efficient route to run three errands in your town."],
+  "Drone operator": ["Flies drones to take photos and video, inspect buildings, map farms or support emergency crews.", ["Plan safe flight paths", "Fly drones and capture data or video", "Process images and share results"], "Short-term training and an FAA Part 107 certificate for commercial flying (you must be at least 16).", "Join a drone or aviation club, or try a drone flight simulator."]
+};
+// Search words for My Next Move. Careers named "A or B" get a link for each job so neither gets lost.
+const LINK_TERMS = {
+  "Machinist or CNC operator": ["Machinist", "CNC operator"],
+  "Industrial or manufacturing engineer": ["Industrial engineer"],
+  "Farm or greenhouse manager": ["Farm manager", "Greenhouse manager"],
+  "Video editor or filmmaker": ["Film and video editor", "Film director"],
+  "Musician or performer": ["Musician", "Actor"],
+  "Sound or lighting technician": ["Sound engineering technician", "Lighting technician"],
+  "User experience (UX) designer": ["User experience designer"],
+  "Plumber or pipefitter": ["Plumber", "Pipefitter"],
+  "Architect or civil engineer": ["Architect", "Civil engineer"],
+  "Child care provider or center director": ["Childcare worker", "Childcare center director"],
+  "Coach or athletic trainer": ["Coach", "Athletic trainer"],
+  "Park ranger or forester": ["Park ranger", "Forester"],
+  "Pharmacist or physician": ["Pharmacist", "Physician"],
+  "Chef or baker": ["Chef", "Baker"],
+  "Hotel or restaurant manager": ["Lodging manager", "Restaurant manager"],
+  "Tour or recreation guide": ["Tour guide", "Recreation worker"],
+  "Sports and venue operations": ["Event manager"],
+  "Office or operations manager": ["Office manager", "Operations manager"],
+  "Paramedic or EMT": ["Paramedic", "EMT"],
+  "Lawyer or city planner": ["Lawyer", "Urban planner"],
+  "Automotive or diesel technician": ["Automotive technician", "Diesel technician"],
+  "Drone operator": ["Drone pilot"]
+};
+const careerLinks = (n) => (LINK_TERMS[n] || [n]).map((t) => ({ t, url: `https://www.mynextmove.org/find/search?s=${encodeURIComponent(t)}` }));
 
 const NY_AREAS = {
   AG: "Agricultural Education",
@@ -739,7 +886,7 @@ const SAMPLE = {
   }
 
   function careerList(c) {
-    return c.careers.map(([n, e]) => `<li class="career"><span>${esc(n)}</span><em>${esc(EDU[e])}</em></li>`).join("");
+    return c.careers.map(([n, e]) => `<li class="career"><button class="career-btn" type="button" data-career="${esc(n)}" data-cl="${c.id}" aria-haspopup="dialog">${esc(n)}<span class="chev" aria-hidden="true">›</span></button><em>${esc(EDU[e])}</em></li>`).join("");
   }
   function whyText(c) {
     const yes = [], maybe = [];
@@ -756,7 +903,7 @@ const SAMPLE = {
       <p>${esc(c.blurb)}</p>
       ${whyText(c)}
       <div class="cols">
-        <div><h4>Sample careers · typical path</h4><ul class="pick-plain" style="list-style:none;padding:0">${careerList(c)}</ul></div>
+        <div><h4>Sample careers · typical path</h4><p class="muted small tap-hint">Tap a career to see what the job is really like.</p><ul class="pick-plain" style="list-style:none;padding:0">${careerList(c)}</ul></div>
         <div class="stack">
           <div><h4>${S.band === "ms" ? "Classes to try in middle school" : "High school courses to consider"}</h4><ul>${courses.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
           <div><h4>Clubs and activities</h4><ul>${c.clubs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
@@ -784,7 +931,7 @@ const SAMPLE = {
       html += `<div class="panel stack-lg">
         <div class="panel-head" style="margin:0"><h2>Your top career clusters</h2><span class="muted small">${R.ia} of ${ITEMS.length} interest questions answered${R.ia < ITEMS.length ? ` · <a href="#interests" data-go="interests">finish the rest</a> for sharper results` : ""}</span></div>
         <div class="ccards">${R.top.map((id, k) => clusterCard(id, k + 1, R.cs[k].pct)).join("")}</div>
-        ${others.length ? `<div class="stack"><h3>Also worth a look</h3><div class="others">${others.map((o) => `<div class="other" style="--h:${CL[o.id].hue}"><b>${esc(CL[o.id].name)}</b><span class="muted small">${o.pct}% match · ${esc(CL[o.id].careers.slice(0, 2).map((x) => x[0]).join(", "))}</span></div>`).join("")}</div></div>` : ""}
+        ${others.length ? `<div class="stack"><h3>Also worth a look</h3><div class="others">${others.map((o) => `<div class="other" style="--h:${CL[o.id].hue}"><b>${esc(CL[o.id].name)}</b><span class="muted small">${o.pct}% match · ${CL[o.id].careers.slice(0, 2).map((x) => `<button class="career-btn" type="button" data-career="${esc(x[0])}" data-cl="${o.id}" aria-haspopup="dialog">${esc(x[0])}</button>`).join(", ")}</span></div>`).join("")}</div></div>` : ""}
         <details class="all"><summary>See all 14 clusters</summary><div class="bars" style="margin-top:12px">${R.cs.map((c, k) => `<div class="bar ${k < 3 ? "top" : "dim"}"><span class="lbl">${esc(CL[c.id].name)}</span><span class="trk">${pct(c.pct)}</span><span class="val">${c.pct}%</span></div>`).join("")}</div></details>
       </div>
       <div class="panel stack">
@@ -1136,12 +1283,68 @@ const SAMPLE = {
   }
 
   let resetArmed = null;
+  let careerOpener = null;
+  function openCareer(name, clId) {
+    const info = CAREER_INFO[name], c = CL[clId];
+    if (!info || !c) return;
+    const pair = c.careers.find((x) => x[0] === name);
+    const [what, day, path, tryIt] = info;
+    const others = c.careers.filter((x) => x[0] !== name);
+    const box = $("#careerBody");
+    box.style.setProperty("--h", c.hue);
+    box.innerHTML = `
+      <div class="cc-head"><div>
+          <p class="eyebrow">${esc(c.name)}</p>
+          <h2 id="cc-h">${esc(name)}</h2>
+          <div class="tags"><span class="pill pill-acc">Typical path: ${esc(EDU[pair ? pair[1] : "V"])}</span></div>
+        </div>
+        <button class="btn x" type="button" id="ccClose" aria-label="Close career details">Close</button></div>
+      <p>${esc(what)}</p>
+      <div><h4>A day on the job</h4><ul>${day.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></div>
+      <div><h4>How people get there</h4><p style="margin:0">${esc(path)}</p></div>
+      <div class="try"><b>Try it now:</b> ${esc(tryIt)}</div>
+      <div><h4>Questions to ask your counselor</h4><ul>
+        <li>Which classes, clubs or BOCES programs at our school connect to this career?</li>
+        <li>Could I job shadow or talk with someone who does this work?</li></ul></div>
+      <p class="links small" style="margin:0">Learn more, including current pay and job outlook, on My Next Move from the U.S. Department of Labor: ${careerLinks(name).map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join(" · ")}</p>
+      ${others.length ? `<div><h4>More careers in ${esc(c.name)}</h4><div class="chips">${others.map(([n]) => `<button class="chip" type="button" data-career="${esc(n)}" data-cl="${c.id}">${esc(n)}</button>`).join("")}</div></div>` : ""}`;
+    const sheet = $("#careerSheet");
+    if (sheet.hidden) careerOpener = document.activeElement;
+    sheet.hidden = false;
+    document.body.style.overflow = "hidden";
+    box.scrollTop = 0;
+    $("#ccClose").focus();
+  }
+  function closeCareer() {
+    const sheet = $("#careerSheet");
+    if (sheet.hidden) return;
+    sheet.hidden = true;
+    document.body.style.overflow = "";
+    if (careerOpener && careerOpener.isConnected) careerOpener.focus();
+    careerOpener = null;
+  }
+  document.addEventListener("keydown", (e) => {
+    if ($("#careerSheet").hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); closeCareer(); return; }
+    if (e.key === "Tab") {
+      const f = [...$("#careerBody").querySelectorAll("button, a[href]")];
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
   function clearAll() {
+    closeCareer();
     S = fresh();
     go("start");
     toast("Everything cleared");
   }
   document.addEventListener("click", (e) => {
+    const cb = e.target.closest("[data-career]");
+    if (cb) { e.preventDefault(); openCareer(cb.dataset.career, cb.dataset.cl); return; }
+    if (e.target.id === "careerSheet" || e.target.closest("#ccClose")) { closeCareer(); return; }
     const g = e.target.closest("[data-go]");
     if (g) { e.preventDefault(); go(g.dataset.go); return; }
     const id = e.target.closest("button") && e.target.closest("button").id;
